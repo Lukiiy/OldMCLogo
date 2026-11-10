@@ -1,5 +1,7 @@
 plugins {
-    id("babric-loom") version "1.5-SNAPSHOT"
+    java
+    id("fabric-loom") version "1.19.3"
+    id("ploceus") version "1.19.1"
 }
 
 java {
@@ -8,31 +10,26 @@ java {
     withSourcesJar()
 }
 
-base {
-    archivesName.set(project.property("archives_base_name").toString())
-}
+base.archivesName.set(project.property("named").toString())
 
-version = project.property("mod_version").toString()
-group = project.property("maven_group").toString()
+ploceus.setIntermediaryGeneration(2)
 
-loom {
-    gluedMinecraftJar()
-    customMinecraftManifest.set("https://babric.github.io/manifest-polyfill/${property("minecraft_version")}.json")
-    intermediaryUrl.set("https://maven.glass-launcher.net/babric/babric/intermediary/%1\$s/intermediary-%1\$s-v2.jar")
-}
-
-repositories {
-    maven("https://maven.glass-launcher.net/babric")
-}
+version = project.property("version").toString()
+group = project.property("group").toString()
 
 dependencies {
-    minecraft("com.mojang:minecraft:${property("minecraft_version")}")
-    mappings("babric:barn:${property("yarn_mappings")}:v2")
-    modImplementation("babric:fabric-loader:${property("loader_version")}")
+    minecraft("com.mojang:minecraft:${property("minecraftVer")}")
+    modImplementation("net.fabricmc:fabric-loader:${property("loaderVer")}")
 
-    implementation("org.slf4j:slf4j-api:1.8.0-beta4")
-    implementation("org.apache.logging.log4j:log4j-slf4j18-impl:2.16.0")
-    implementation("com.google.code.gson:gson:2.13.2")
+    clientExceptions(ploceus.raven(project.property("clientRaven").toString(), "client"))
+    serverExceptions(ploceus.raven(project.property("serverRaven").toString(), "server"))
+    clientSignatures(ploceus.sparrow(project.property("clientSparrow").toString(), "client"))
+    serverSignatures(ploceus.sparrow(project.property("serverSparrow").toString(), "server"))
+    clientNests(ploceus.nests(project.property("clientNests").toString(), "client"))
+    serverNests(ploceus.nests(project.property("serverNests").toString(), "server"))
+    mappings(ploceus.featherMappings(project.property("feather").toString()))
+
+    ploceus.dependOsl(project.property("oslVer").toString())
 }
 
 tasks {
