@@ -13,7 +13,7 @@ public class Config {
     private final File file;
 
     public Config(String fileName) {
-        File confDir = new File(Minecraft.getRunDirectory(), "config");
+        File confDir = new File(Minecraft.getWorkingDirectory(), "config");
         if (!confDir.exists()) confDir.mkdirs();
 
         this.file = new File(confDir, fileName + ".json");
