@@ -3,10 +3,10 @@ package me.lukiiy.oldLogo.mixin;
 import me.lukiiy.oldLogo.LogoEffectRandomizer;
 import me.lukiiy.oldLogo.OldLogo;
 import net.minecraft.block.Block;
-import net.minecraft.class_564;
-import net.minecraft.class_13;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.menu.TitleScreen;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.block.BlockRenderer;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.glu.GLU;
 import org.spongepowered.asm.mixin.Final;
@@ -27,7 +27,7 @@ public class TitleScreenMixin {
     @Unique
     private LogoEffectRandomizer[][] logoEffects;
 
-    @Redirect(method = "render(IIF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/TitleScreen;drawTexture(IIIIII)V"))
+    @Redirect(method = "render(IIF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/menu/TitleScreen;drawTexture(IIIIII)V"))
     private void oldLogo$cancelOriginal(TitleScreen instance, int x, int y, int u, int v, int w, int h) {
         if (w == 155 && h == 44) return;
 
@@ -43,8 +43,8 @@ public class TitleScreenMixin {
         }
     }
 
-    @Inject(method = "render(IIF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/TitleScreen;renderBackground()V", shift = At.Shift.AFTER))
-    private void oldLogo$render(int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    @Inject(method = "render(IIF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/menu/TitleScreen;renderBackground()V", shift = At.Shift.AFTER))
+    private void oldLogo$render(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
         Minecraft minecraft = OldLogo.minecraft;
 
         String[] logo = OldLogo.logo.get();
@@ -63,11 +63,11 @@ public class TitleScreenMixin {
         GL11.glPushMatrix();
         GL11.glLoadIdentity();
 
-        class_564 scaledRes = new class_564(minecraft.options, minecraft.displayWidth, minecraft.displayHeight);
-        int viewHeight = 120 * scaledRes.field_2391;
+        Window scaledRes = new Window(minecraft.options, minecraft.width, minecraft.height);
+        int viewHeight = 120 * scaledRes.scale;
 
-        GLU.gluPerspective(70, (float) minecraft.displayWidth / (float) viewHeight, .05f, 100);
-        GL11.glViewport(0, minecraft.displayHeight - viewHeight, minecraft.displayWidth, viewHeight);
+        GLU.gluPerspective(70, (float) minecraft.width / (float) viewHeight, .05f, 100);
+        GL11.glViewport(0, minecraft.height - viewHeight, minecraft.width, viewHeight);
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glPushMatrix();
         GL11.glLoadIdentity();
@@ -77,7 +77,7 @@ public class TitleScreenMixin {
         GL11.glDepthMask(true);
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
-        class_13 blockRenderer = new class_13();
+        BlockRenderer blockRenderer = new BlockRenderer();
 
         for (int pass = 0; pass < 3; pass++) {
             if (pass == 0 && !OldLogo.shadow.get()) continue;
@@ -109,8 +109,8 @@ public class TitleScreenMixin {
             GL11.glScalef(.89f, 1, .4f);
             GL11.glTranslatef(-logo[0].length() * .5f, -logo.length * .5f, 0);
 
-            if (pass == 0) GL11.glBindTexture(GL11.GL_TEXTURE_2D, minecraft.textureManager.getTextureId("/title/black.png"));
-            else GL11.glBindTexture(GL11.GL_TEXTURE_2D, minecraft.textureManager.getTextureId("/terrain.png"));
+            if (pass == 0) GL11.glBindTexture(GL11.GL_TEXTURE_2D, minecraft.textureManager.load("/title/black.png"));
+            else GL11.glBindTexture(GL11.GL_TEXTURE_2D, minecraft.textureManager.load("/terrain.png"));
 
             OldLogo.isLogoRendering = true;
 
@@ -119,7 +119,7 @@ public class TitleScreenMixin {
                     Integer id = OldLogo.blockMap.get().get(logo[y].charAt(x));
                     if (id == null || id == 0) continue;
 
-                    Block block = id > 0 && id < Block.BLOCKS.length ? Block.BLOCKS[id] : null;
+                    Block block = id > 0 && id < Block.BY_ID.length ? Block.BY_ID[id] : null;
                     if (block == null) continue;
 
                     GL11.glPushMatrix();
@@ -128,7 +128,7 @@ public class TitleScreenMixin {
                     float z = 0.0f;
                     float scale = 1;
 
-                    if (OldLogo.animation.get()) z = (float) (effect.current + (effect.target - effect.current) * delta);
+                    if (OldLogo.animation.get()) z = (float) (effect.current + (effect.target - effect.current) * tickDelta);
                     if (pass == 0) {
                         scale = z * .04f + 1;
                         z = 0;
@@ -138,7 +138,7 @@ public class TitleScreenMixin {
                     GL11.glScalef(scale, scale, scale);
                     if (!OldLogo.invertedBlocks.get()) GL11.glRotatef(180f, 1, 0, 0);
 
-                    blockRenderer.method_48(block, 0, .77f);
+                    blockRenderer.renderAsItem(block, 0, .77f);
                     GL11.glPopMatrix();
                 }
             }
@@ -153,7 +153,7 @@ public class TitleScreenMixin {
         GL11.glPopMatrix();
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glPopMatrix();
-        GL11.glViewport(0, 0, minecraft.displayWidth, minecraft.displayHeight);
+        GL11.glViewport(0, 0, minecraft.width, minecraft.height);
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glPopAttrib();
     }
