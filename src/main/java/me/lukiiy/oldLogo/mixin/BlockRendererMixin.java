@@ -1,17 +1,17 @@
 package me.lukiiy.oldLogo.mixin;
 
 import me.lukiiy.oldLogo.OldLogo;
-import net.minecraft.class_13;
-import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.block.BlockRenderer;
+import net.minecraft.client.render.vertex.Tesselator;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(class_13.class)
+@Mixin(BlockRenderer.class)
 public class BlockRendererMixin {
-    @Redirect(method = "method_48", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Tessellator;normal(FFF)V"))
-    private void oldLogo$faceLighting(Tessellator instance, float x, float y, float z) {
+    @Redirect(method = "renderAsItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/Tesselator;normal(FFF)V"))
+    private void oldLogo$faceLighting(Tesselator instance, float x, float y, float z) {
         if (!OldLogo.isLogoRendering) {
             instance.normal(x, y, z);
             return;
